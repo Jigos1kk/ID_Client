@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { passwordStrength } from 'check-password-strength';
 import CryptoJS from 'crypto-js';
@@ -6,6 +6,7 @@ import {
   Box,
   FormControlLabel,
   Alert,
+  Paper,
   LinearProgress,
   Typography
 } from '@mui/material';
@@ -24,6 +25,57 @@ function SignUp({ onLoadingChange }) {
     const [lastName, setLastName] = useState('');
     const [params, setParam] = useSearchParams();
     const [strength, setStrength] = useState(null);
+    const [showRequirements, setShowRequirements] = useState(false);
+    const customOptions = [
+        {
+            id: 0,
+            value: "Слишком слабый",
+            minDiversity: 0,
+            minLength: 0
+        },
+        {
+            id: 1,
+            value: "Слабый",
+            minDiversity: 2,
+            minLength: 8
+        },
+        {
+            id: 2,
+            value: "Средний",
+            minDiversity: 3,
+            minLength: 8
+        },
+        {
+            id: 3,
+            value: "Сильный",
+            minDiversity: 4,
+            minLength: 8
+        }
+    ];
+
+    // Дополнительные настройки с регулярными выражениями
+    const customRules = {
+        minLength: 8,
+        maxLength: 32,
+        contains: [
+            {
+                pattern: /[a-z]/,
+                message: "строчные латинские буквы"
+            },
+            {
+                pattern: /[A-Z]/,
+                message: "прописные латинские буквы"
+            },
+            {
+                pattern: /[0-9]/,
+                message: "цифры"
+            },
+            {
+                pattern: /[@#$%^&/*)(+=_-]/,
+                message: "символы @ # $ % ^ & / * ) ( + = - _"
+            }
+        ]
+    };
 
     const [error, setError] = useState({
         set: false,
@@ -31,6 +83,8 @@ function SignUp({ onLoadingChange }) {
         field: '',
         type: ''
     });
+
+    const refPassword = useRef(null)
 
     const alertError = () => {
         if (error.set) {
@@ -61,7 +115,7 @@ function SignUp({ onLoadingChange }) {
         setPassword(newPassword);
 
         if (newPassword.length > 0) {
-            const result = passwordStrength(newPassword);
+            const result = passwordStrength(newPassword, customOptions);
             setStrength(result);
         } else {
             setStrength(null);
@@ -166,7 +220,10 @@ function SignUp({ onLoadingChange }) {
                 width: '100%'
             }}>
                 <Box
+                    ref={refPassword}
                     onInput={inputPassword}
+                    onFocus={() => setShowRequirements(true)}
+                    onBlur={() => setShowRequirements(false)}
                     component="input"
                     type={showPassword ? 'text' : 'password'}
                     className={`form form__input ${error.set && error.field === 'password' ? 'form__input--error' : ''}`}
